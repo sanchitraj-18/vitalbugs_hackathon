@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Alata", system-ui, sans-serif;
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-brand-orange: #F47A20;
+  --color-brand-deep: #C95712;
+  --color-brand-pale: #FFF1E5;
+  --color-brand-cream: #FFF9F4;
+  --color-brand-ink: #242424;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #242424;
+    background-color: #FFF9F4;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes orange-bounce {
+  0%, 100% {
+    transform: translateY(0) rotate(-3deg) scale(1, 1);
+  }
+  30% {
+    transform: translateY(-16px) rotate(4deg) scale(0.96, 1.05);
+  }
+  55% {
+    transform: translateY(0) rotate(0deg) scale(1.08, 0.91);
+  }
+  75% {
+    transform: translateY(-6px) rotate(-2deg) scale(0.99, 1.02);
+  }
+}
+
+@keyframes orange-shadow {
+  0%, 100% {
+    transform: scaleX(1);
+    opacity: 0.25;
+  }
+  30% {
+    transform: scaleX(0.72);
+    opacity: 0.14;
+  }
+  55% {
+    transform: scaleX(1.12);
+    opacity: 0.32;
+  }
+}
+
+.animate-orange-bounce {
+  animation: orange-bounce 1.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+}
+
+.animate-orange-shadow {
+  animation: orange-shadow 1.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-orange-bounce,
+  .animate-orange-shadow {
+    animation: none !important;
+  }
+}
+
+.reduced-motion .animate-orange-bounce,
+.reduced-motion .animate-orange-shadow {
+  animation: none !important;
+}

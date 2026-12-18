@@ -1,0 +1,6 @@
+{
+  "name": "PARKWISE",
+  "description": "Find the Space. Park with Confidence. Smart side-lane parking discovery for Sitabuldi, Dharampeth, and Sadar in Nagpur.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

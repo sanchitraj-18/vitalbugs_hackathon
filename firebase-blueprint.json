@@ -1,0 +1,262 @@
+{
+  "entities": {
+    "UserPublic": {
+      "title": "UserPublic",
+      "description": "Publicly non-PII user role and preference profile",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["driver", "resident", "merchant", "verifier", "admin", "super_admin"] },
+        "preferredLanguage": { "type": "string", "enum": ["en", "hi", "mr"] },
+        "vehicleType": { "type": "string", "enum": ["car", "two_wheeler"] },
+        "carModelId": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "preferredLanguage", "vehicleType", "createdAt", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Isolated PII record for authenticated user",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "phone", "createdAt", "updatedAt"]
+    },
+    "RoleMarker": {
+      "title": "RoleMarker",
+      "description": "Trusted admin or verifier role marker document",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["verifier", "admin", "super_admin"] },
+        "assignedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "assignedBy", "createdAt"]
+    },
+    "ParkingZone": {
+      "title": "ParkingZone",
+      "description": "Authority-verified or submitted side-lane parking zone",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "area": { "type": "string", "enum": ["Sitabuldi", "Dharampeth", "Sadar"] },
+        "sideLane": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "nearbyMainRoad": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "svgX": { "type": "number" },
+        "svgY": { "type": "number" },
+        "entranceLat": { "type": "number" },
+        "entranceLng": { "type": "number" },
+        "entranceInstructions": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "walkingDistanceMeters": { "type": "number" },
+        "vehicleTypes": { "type": "array" },
+        "approvedCapacity": { "type": "number" },
+        "bayLengthMm": { "type": "number" },
+        "bayWidthMm": { "type": "number" },
+        "laneWidthMm": { "type": "number" },
+        "hasSensor": { "type": "boolean" },
+        "sensorId": { "type": "string", "maxLength": 64 },
+        "sensorStatus": { "type": "string", "enum": ["ONLINE", "OFFLINE"] },
+        "sensorFreeBays": { "type": "number" },
+        "operatingSchedule": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "parkingRules": { "type": "string", "maxLength": 500 },
+        "restrictions": { "type": "string", "maxLength": 500 },
+        "approvalStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "SUSPENDED"] },
+        "authorityReference": { "type": "string", "maxLength": 160 },
+        "approvedBy": { "type": "string", "maxLength": 128 },
+        "lastVerifiedBy": { "type": "string", "maxLength": 128 },
+        "verifierEstimatedFree": { "type": "number" },
+        "hasConflictingReports": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "name", "area", "sideLane", "nearbyMainRoad", "lat", "lng", "svgX", "svgY",
+        "entranceLat", "entranceLng", "entranceInstructions", "walkingDistanceMeters",
+        "vehicleTypes", "approvedCapacity", "operatingSchedule", "parkingRules", "restrictions",
+        "approvalStatus", "authorityReference", "approvedBy", "lastVerifiedBy",
+        "verifierEstimatedFree", "hasConflictingReports", "isDemo", "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "ParkingSession": {
+      "title": "ParkingSession",
+      "description": "Driver check-in parking session",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "zoneId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "zoneName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "vehicleType": { "type": "string", "enum": ["car", "two_wheeler"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "STALE", "ENDED"] },
+        "reminderAcked": { "type": "boolean" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "lastConfirmedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "zoneId", "zoneName", "vehicleType", "status", "reminderAcked", "startedAt", "lastConfirmedAt", "updatedAt"]
+    },
+    "ParkingReport": {
+      "title": "ParkingReport",
+      "description": "Driver, resident, or merchant issue report",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userRole": { "type": "string", "enum": ["driver", "resident", "merchant", "verifier", "admin", "super_admin"] },
+        "zoneId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "zoneName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reportType": { "type": "string", "enum": ["SPACE_OCCUPIED", "ACCESS_BLOCKED", "COULD_NOT_ENTER", "INCORRECT_INFO", "MISSING_SIGNAGE", "RESIDENT_COMPLAINT", "OTHER"] },
+        "notes": { "type": "string", "maxLength": 600 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "moderationStatus": { "type": "string", "enum": ["OPEN", "ACKNOWLEDGED", "RESOLVED", "DISMISSED"] },
+        "moderatedBy": { "type": "string", "maxLength": 128 },
+        "moderatorNotes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userRole", "zoneId", "zoneName", "reportType", "notes", "photoUrl", "moderationStatus", "moderatedBy", "moderatorNotes", "createdAt", "updatedAt"]
+    },
+    "FieldVerification": {
+      "title": "FieldVerification",
+      "description": "Field verifier survey and occupancy evidence",
+      "type": "object",
+      "properties": {
+        "zoneId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "zoneName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "verifierId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verifierName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "observedCapacity": { "type": "number" },
+        "observedAvailable": { "type": "number" },
+        "entranceNotes": { "type": "string", "maxLength": 400 },
+        "signagePresent": { "type": "boolean" },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["zoneId", "zoneName", "verifierId", "verifierName", "observedCapacity", "observedAvailable", "entranceNotes", "signagePresent", "photoUrl", "notes", "createdAt"]
+    },
+    "MerchantProfile": {
+      "title": "MerchantProfile",
+      "description": "Local merchant business profile and delivery restriction requests",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "area": { "type": "string", "enum": ["Sitabuldi", "Dharampeth", "Sadar"] },
+        "streetAddress": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "deliveryRestrictions": { "type": "string", "maxLength": 400 },
+        "parkingRequestNotes": { "type": "string", "maxLength": 400 },
+        "offerTitle": { "type": "string", "maxLength": 120 },
+        "offerDetails": { "type": "string", "maxLength": 300 },
+        "approvalStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessName", "area", "streetAddress", "deliveryRestrictions", "parkingRequestNotes", "offerTitle", "offerDetails", "approvalStatus", "reviewedBy", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative action log",
+      "type": "object",
+      "properties": {
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "targetType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorId", "actorEmail", "action", "targetType", "targetId", "details", "createdAt"]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Real interaction event for admin analytics",
+      "type": "object",
+      "properties": {
+        "eventType": { "type": "string", "enum": ["SEARCH", "ZONE_VIEW", "SESSION_START", "REPORT_SUBMIT", "VERIFICATION_SUBMIT", "ZONE_APPROVAL"] },
+        "area": { "type": "string", "maxLength": 60 },
+        "zoneId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventType", "area", "zoneId", "userId", "createdAt"]
+    },
+    "SystemSettings": {
+      "title": "SystemSettings",
+      "description": "System-wide configuration",
+      "type": "object",
+      "properties": {
+        "productionMode": { "type": "boolean" },
+        "offersEnabled": { "type": "boolean" },
+        "staleMinutes": { "type": "number" },
+        "observationMaxHours": { "type": "number" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productionMode", "offersEnabled", "staleMinutes", "observationMaxHours", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users_public/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublic" },
+      "description": "User role and UI preferences without PII"
+    },
+    "/users_private/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Isolated user PII (email, phone)"
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/RoleMarker" },
+      "description": "Trusted administrator marker documents"
+    },
+    "/verifiers/{userId}": {
+      "schema": { "$ref": "#/entities/RoleMarker" },
+      "description": "Trusted field verifier marker documents"
+    },
+    "/parking_zones/{zoneId}": {
+      "schema": { "$ref": "#/entities/ParkingZone" },
+      "description": "Parking zones across Sitabuldi, Dharampeth, Sadar"
+    },
+    "/parking_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ParkingSession" },
+      "description": "Driver parking sessions"
+    },
+    "/parking_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ParkingReport" },
+      "description": "Parking reports and resident complaints"
+    },
+    "/field_verifications/{verificationId}": {
+      "schema": { "$ref": "#/entities/FieldVerification" },
+      "description": "Field verifier surveys and capacity observations"
+    },
+    "/merchants/{merchantId}": {
+      "schema": { "$ref": "#/entities/MerchantProfile" },
+      "description": "Merchant profiles and delivery restriction requests"
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable administrative audit logs"
+    },
+    "/analytics_events/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Collected analytics events"
+    },
+    "/system_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SystemSettings" },
+      "description": "Global platform configuration"
+    }
+  }
+}

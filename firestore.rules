@@ -1,0 +1,495 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerified() && request.auth.token.email == 'darkknight20122008@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isSuperAdmin() {
+      return isBootstrapAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin'
+      );
+    }
+
+    function isVerifier() {
+      return isAdmin() || (isVerified() && exists(/databases/$(database)/documents/verifiers/$(request.auth.uid)));
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserPublic(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'preferredLanguage', 'vehicleType', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'preferredLanguage', 'vehicleType', 'carModelId', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['driver', 'resident', 'merchant', 'verifier', 'admin', 'super_admin']
+        && data.preferredLanguage in ['en', 'hi', 'mr']
+        && data.vehicleType in ['car', 'two_wheeler']
+        && (!('carModelId' in data) || (data.carModelId is string && data.carModelId.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'phone', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'phone', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.phone is string && data.phone.size() <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoleMarker(data) {
+      return data.keys().hasAll(['uid', 'role', 'assignedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'role', 'assignedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.role in ['verifier', 'admin', 'super_admin']
+        && data.assignedBy is string && data.assignedBy.size() >= 1 && data.assignedBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidParkingZone(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'area', 'sideLane', 'nearbyMainRoad', 'lat', 'lng', 'svgX', 'svgY',
+          'entranceLat', 'entranceLng', 'entranceInstructions', 'walkingDistanceMeters',
+          'vehicleTypes', 'approvedCapacity', 'operatingSchedule', 'parkingRules', 'restrictions',
+          'approvalStatus', 'authorityReference', 'approvedBy', 'lastVerifiedBy',
+          'verifierEstimatedFree', 'hasConflictingReports', 'isDemo', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'area', 'sideLane', 'nearbyMainRoad', 'lat', 'lng', 'svgX', 'svgY',
+          'entranceLat', 'entranceLng', 'entranceInstructions', 'walkingDistanceMeters',
+          'vehicleTypes', 'approvedCapacity', 'bayLengthMm', 'bayWidthMm', 'laneWidthMm',
+          'hasSensor', 'sensorId', 'sensorStatus', 'sensorFreeBays', 'sensorUpdatedAt',
+          'operatingSchedule', 'parkingRules', 'restrictions',
+          'approvalStatus', 'authorityReference', 'approvedBy', 'approvedAt', 'lastVerifiedAt', 'lastVerifiedBy',
+          'verifierEstimatedFree', 'verifierObservedAt', 'hasConflictingReports', 'isDemo', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.area in ['Sitabuldi', 'Dharampeth', 'Sadar']
+        && data.sideLane is string && data.sideLane.size() >= 2 && data.sideLane.size() <= 120
+        && data.nearbyMainRoad is string && data.nearbyMainRoad.size() >= 2 && data.nearbyMainRoad.size() <= 120
+        && data.lat is number && data.lng is number
+        && data.svgX is number && data.svgY is number
+        && data.entranceLat is number && data.entranceLng is number
+        && data.entranceInstructions is string && data.entranceInstructions.size() >= 2 && data.entranceInstructions.size() <= 400
+        && data.walkingDistanceMeters is number && data.walkingDistanceMeters >= 0 && data.walkingDistanceMeters <= 5000
+        && data.vehicleTypes is list && data.vehicleTypes.size() >= 1 && data.vehicleTypes.size() <= 2
+        && data.vehicleTypes.hasOnly(['car', 'two_wheeler'])
+        && data.approvedCapacity is number && data.approvedCapacity >= 1 && data.approvedCapacity <= 500
+        && (!('bayLengthMm' in data) || (data.bayLengthMm is number && data.bayLengthMm >= 2000 && data.bayLengthMm <= 10000))
+        && (!('bayWidthMm' in data) || (data.bayWidthMm is number && data.bayWidthMm >= 1200 && data.bayWidthMm <= 5000))
+        && (!('laneWidthMm' in data) || (data.laneWidthMm is number && data.laneWidthMm >= 1800 && data.laneWidthMm <= 12000))
+        && (!('hasSensor' in data) || data.hasSensor is bool)
+        && (!('sensorId' in data) || (data.sensorId is string && data.sensorId.size() <= 64))
+        && (!('sensorStatus' in data) || data.sensorStatus in ['ONLINE', 'OFFLINE'])
+        && (!('sensorFreeBays' in data) || (data.sensorFreeBays is number && data.sensorFreeBays >= 0 && data.sensorFreeBays <= 500))
+        && (!('sensorUpdatedAt' in data) || data.sensorUpdatedAt is timestamp)
+        && data.operatingSchedule is string && data.operatingSchedule.size() >= 2 && data.operatingSchedule.size() <= 120
+        && data.parkingRules is string && data.parkingRules.size() <= 500
+        && data.restrictions is string && data.restrictions.size() <= 500
+        && data.approvalStatus in ['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED']
+        && data.authorityReference is string && data.authorityReference.size() <= 160
+        && data.approvedBy is string && data.approvedBy.size() <= 128
+        && data.lastVerifiedBy is string && data.lastVerifiedBy.size() <= 128
+        && data.verifierEstimatedFree is number && data.verifierEstimatedFree >= -1 && data.verifierEstimatedFree <= 500
+        && data.hasConflictingReports is bool
+        && data.isDemo is bool
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('approvedAt' in data) || data.approvedAt is timestamp)
+        && (!('lastVerifiedAt' in data) || data.lastVerifiedAt is timestamp)
+        && (!('verifierObservedAt' in data) || data.verifierObservedAt is timestamp);
+    }
+
+    function isValidParkingSession(data) {
+      return data.keys().hasAll(['userId', 'zoneId', 'zoneName', 'vehicleType', 'status', 'reminderAcked', 'startedAt', 'lastConfirmedAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'zoneId', 'zoneName', 'vehicleType', 'status', 'reminderAcked', 'startedAt', 'lastConfirmedAt', 'endedAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && isValidId(data.zoneId)
+        && data.zoneName is string && data.zoneName.size() >= 1 && data.zoneName.size() <= 120
+        && data.vehicleType in ['car', 'two_wheeler']
+        && data.status in ['ACTIVE', 'STALE', 'ENDED']
+        && data.reminderAcked is bool
+        && data.startedAt is timestamp
+        && data.lastConfirmedAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('endedAt' in data) || data.endedAt is timestamp);
+    }
+
+    function isValidParkingReport(data) {
+      return data.keys().hasAll(['userId', 'userRole', 'zoneId', 'zoneName', 'reportType', 'notes', 'photoUrl', 'moderationStatus', 'moderatedBy', 'moderatorNotes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'userRole', 'zoneId', 'zoneName', 'reportType', 'notes', 'photoUrl', 'moderationStatus', 'moderatedBy', 'moderatorNotes', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userRole in ['driver', 'resident', 'merchant', 'verifier', 'admin', 'super_admin']
+        && isValidId(data.zoneId)
+        && data.zoneName is string && data.zoneName.size() >= 1 && data.zoneName.size() <= 120
+        && data.reportType in ['SPACE_OCCUPIED', 'ACCESS_BLOCKED', 'COULD_NOT_ENTER', 'INCORRECT_INFO', 'MISSING_SIGNAGE', 'RESIDENT_COMPLAINT', 'OTHER']
+        && data.notes is string && data.notes.size() <= 600
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && data.moderationStatus in ['OPEN', 'ACKNOWLEDGED', 'RESOLVED', 'DISMISSED']
+        && data.moderatedBy is string && data.moderatedBy.size() <= 128
+        && data.moderatorNotes is string && data.moderatorNotes.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFieldVerification(data) {
+      return data.keys().hasAll(['zoneId', 'zoneName', 'verifierId', 'verifierName', 'observedCapacity', 'observedAvailable', 'entranceNotes', 'signagePresent', 'photoUrl', 'notes', 'createdAt'])
+        && data.keys().hasOnly(['zoneId', 'zoneName', 'verifierId', 'verifierName', 'observedCapacity', 'observedAvailable', 'entranceNotes', 'signagePresent', 'photoUrl', 'notes', 'createdAt'])
+        && isValidId(data.zoneId)
+        && data.zoneName is string && data.zoneName.size() >= 1 && data.zoneName.size() <= 120
+        && isValidId(data.verifierId)
+        && data.verifierName is string && data.verifierName.size() >= 1 && data.verifierName.size() <= 100
+        && data.observedCapacity is number && data.observedCapacity >= 1 && data.observedCapacity <= 500
+        && data.observedAvailable is number && data.observedAvailable >= 0 && data.observedAvailable <= data.observedCapacity
+        && data.entranceNotes is string && data.entranceNotes.size() <= 400
+        && data.signagePresent is bool
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && data.notes is string && data.notes.size() <= 600
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMerchantProfile(data) {
+      return data.keys().hasAll(['ownerId', 'businessName', 'area', 'streetAddress', 'deliveryRestrictions', 'parkingRequestNotes', 'offerTitle', 'offerDetails', 'approvalStatus', 'reviewedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'businessName', 'area', 'streetAddress', 'deliveryRestrictions', 'parkingRequestNotes', 'offerTitle', 'offerDetails', 'approvalStatus', 'reviewedBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120
+        && data.area in ['Sitabuldi', 'Dharampeth', 'Sadar']
+        && data.streetAddress is string && data.streetAddress.size() >= 2 && data.streetAddress.size() <= 200
+        && data.deliveryRestrictions is string && data.deliveryRestrictions.size() <= 400
+        && data.parkingRequestNotes is string && data.parkingRequestNotes.size() <= 400
+        && data.offerTitle is string && data.offerTitle.size() <= 120
+        && data.offerDetails is string && data.offerDetails.size() <= 300
+        && data.approvalStatus in ['PENDING', 'APPROVED', 'REJECTED']
+        && data.reviewedBy is string && data.reviewedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorId', 'actorEmail', 'action', 'targetType', 'targetId', 'details', 'createdAt'])
+        && data.keys().hasOnly(['actorId', 'actorEmail', 'action', 'targetType', 'targetId', 'details', 'createdAt'])
+        && isValidId(data.actorId)
+        && data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 200
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 120
+        && data.targetType is string && data.targetType.size() >= 2 && data.targetType.size() <= 60
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+        && data.details is string && data.details.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll(['eventType', 'area', 'zoneId', 'userId', 'createdAt'])
+        && data.keys().hasOnly(['eventType', 'area', 'zoneId', 'userId', 'createdAt'])
+        && data.eventType in ['SEARCH', 'ZONE_VIEW', 'SESSION_START', 'REPORT_SUBMIT', 'VERIFICATION_SUBMIT', 'ZONE_APPROVAL']
+        && data.area is string && data.area.size() <= 60
+        && data.zoneId is string && data.zoneId.size() <= 128
+        && isValidId(data.userId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSystemSettings(data) {
+      return data.keys().hasAll(['productionMode', 'offersEnabled', 'staleMinutes', 'observationMaxHours', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['productionMode', 'offersEnabled', 'staleMinutes', 'observationMaxHours', 'updatedBy', 'updatedAt'])
+        && data.productionMode is bool
+        && data.offersEnabled is bool
+        && data.staleMinutes is number && data.staleMinutes >= 5 && data.staleMinutes <= 240
+        && data.observationMaxHours is number && data.observationMaxHours >= 1 && data.observationMaxHours <= 24
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    match /users_public/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isValidUserPublic(incoming())
+        && incoming().uid == request.auth.uid
+        && userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().role in ['driver', 'resident', 'merchant']) ||
+          (isBootstrapAdmin() && incoming().role == 'super_admin')
+        );
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidUserPublic(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredLanguage', 'vehicleType', 'carModelId', 'updatedAt'])) ||
+          (isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'updatedAt'])) ||
+          (isAdmin() && !(incoming().role in ['admin', 'super_admin']) && !(existing().role in ['admin', 'super_admin']) && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    match /users_private/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isValidUserPrivate(incoming())
+        && incoming().uid == request.auth.uid
+        && userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidUserPrivate(incoming())
+        && isOwner(userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isSuperAdmin()
+        && isValidRoleMarker(incoming())
+        && incoming().uid == userId
+        && incoming().role in ['admin', 'super_admin']
+        && incoming().assignedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(userId)
+        && isSuperAdmin()
+        && isValidRoleMarker(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().role in ['admin', 'super_admin'];
+      allow delete: if isValidId(userId) && isSuperAdmin() && userId != request.auth.uid;
+    }
+
+    match /verifiers/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isAdmin()
+        && isValidRoleMarker(incoming())
+        && incoming().uid == userId
+        && incoming().role == 'verifier'
+        && incoming().assignedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /parking_zones/{zoneId} {
+      allow get: if isValidId(zoneId) && (existing().approvalStatus == 'APPROVED' || isAdmin() || isVerifier());
+      allow list: if existing().approvalStatus == 'APPROVED' || isAdmin() || isVerifier();
+      allow create: if isValidId(zoneId)
+        && isAdmin()
+        && isValidParkingZone(incoming())
+        && incoming().id == zoneId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(zoneId)
+        && isVerified()
+        && isValidParkingZone(incoming())
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isVerifier()
+            && incoming().approvalStatus == existing().approvalStatus
+            && incoming().approvedBy == existing().approvedBy
+            && incoming().approvedCapacity == existing().approvedCapacity
+            && incoming().diff(existing()).affectedKeys().hasOnly(['verifierEstimatedFree', 'verifierObservedAt', 'lastVerifiedBy', 'lastVerifiedAt', 'entranceInstructions', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(zoneId) && isSuperAdmin();
+    }
+
+    match /parking_sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(sessionId)
+        && isVerified()
+        && isValidParkingSession(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'ACTIVE'
+        && incoming().startedAt == request.time
+        && incoming().lastConfirmedAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/parking_zones/$(incoming().zoneId))
+        && get(/databases/$(database)/documents/parking_zones/$(incoming().zoneId)).data.approvalStatus == 'APPROVED';
+      allow update: if isValidId(sessionId)
+        && isVerified()
+        && isValidParkingSession(incoming())
+        && existing().status != 'ENDED'
+        && incoming().userId == existing().userId
+        && incoming().zoneId == existing().zoneId
+        && incoming().startedAt == existing().startedAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().userId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reminderAcked', 'lastConfirmedAt', 'endedAt', 'updatedAt'])
+          ) ||
+          isAdmin()
+        );
+      allow delete: if false;
+    }
+
+    match /parking_reports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin() || isVerifier());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin() || isVerifier());
+      allow create: if isValidId(reportId)
+        && isVerified()
+        && isValidParkingReport(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().moderationStatus == 'OPEN'
+        && incoming().moderatedBy == ''
+        && incoming().moderatorNotes == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/parking_zones/$(incoming().zoneId));
+      allow update: if isValidId(reportId)
+        && isAdmin()
+        && isValidParkingReport(incoming())
+        && incoming().userId == existing().userId
+        && incoming().zoneId == existing().zoneId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['moderationStatus', 'moderatedBy', 'moderatorNotes', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /field_verifications/{verificationId} {
+      allow get: if isValidId(verificationId) && (isVerifier() || isAdmin());
+      allow list: if isVerifier() || isAdmin();
+      allow create: if isValidId(verificationId)
+        && isVerifier()
+        && isValidFieldVerification(incoming())
+        && incoming().verifierId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/parking_zones/$(incoming().zoneId));
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /merchants/{merchantId} {
+      allow get: if isValidId(merchantId) && (existing().approvalStatus == 'APPROVED' || (isSignedIn() && existing().ownerId == request.auth.uid) || isAdmin());
+      allow list: if existing().approvalStatus == 'APPROVED' || (isSignedIn() && existing().ownerId == request.auth.uid) || isAdmin();
+      allow create: if isValidId(merchantId)
+        && isVerified()
+        && isValidMerchantProfile(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().approvalStatus == 'PENDING'
+        && incoming().reviewedBy == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(merchantId)
+        && isVerified()
+        && isValidMerchantProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().approvalStatus == 'PENDING'
+            && incoming().reviewedBy == ''
+            && incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'area', 'streetAddress', 'deliveryRestrictions', 'parkingRequestNotes', 'offerTitle', 'offerDetails', 'approvalStatus', 'reviewedBy', 'updatedAt'])
+          ) ||
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['approvalStatus', 'reviewedBy', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId)
+        && isAdmin()
+        && isValidAuditLog(incoming())
+        && incoming().actorId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /analytics_events/{eventId} {
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(eventId)
+        && isVerified()
+        && isValidAnalyticsEvent(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /system_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId)
+        && isAdmin()
+        && isValidSystemSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId)
+        && (
+          (isSuperAdmin() && isValidSystemSettings(incoming()) && incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time) ||
+          (isAdmin() && isValidSystemSettings(incoming()) && incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['productionMode', 'updatedBy', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+  }
+}
